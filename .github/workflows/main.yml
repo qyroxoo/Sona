@@ -13,7 +13,7 @@ jobs:
           SUPA_URL: ${{ secrets.SUPA_URL }}
           SUPA_KEY: ${{ secrets.SUPA_KEY }}
         run: |
-          if [ -f Sona-project.zip ] && [ ! -d Sona.xcodeproj ]; then unzip -q Sona-project.zip; fi
+          if [ -f Sona-project.zip ] && [ ! -d Sona.xcodeproj ]; then unzip -qo Sona-project.zip; fi
           printf 'import Foundation\n\nenum BackendConfig {\n    static let supabaseURL = "%s"\n    static let supabaseAnonKey = "%s"\n}\n' "$SUPA_URL" "$SUPA_KEY" > Sona/Core/BackendConfig.swift
           echo "Account service configured: $([ -n "$SUPA_URL" ] && [ -n "$SUPA_KEY" ] && echo yes || echo no)"
           xcodebuild -version
