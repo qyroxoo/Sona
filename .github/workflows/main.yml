@@ -1,26 +1,37 @@
 name: Build IPA
+
 on: workflow_dispatch
+
 jobs:
   build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
       - name: Build unsigned IPA
+        env:
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY }}
         run: |
           if [ -f Sona-project.zip ] && [ ! -d Sona.xcodeproj ]; then unzip -q Sona-project.zip; fi
+          printf 'import Foundation\n\nenum BackendConfig {\n    static let supabaseURL = "%s"\n    static let supabaseAnonKey = "%s"\n}\n' "$SUPA_URL" "$SUPA_KEY" > Sona/Core/BackendConfig.swift
+          echo "Account service configured: $([ -n "$SUPA_URL" ] && [ -n "$SUPA_KEY" ] && echo yes || echo no)"
           xcodebuild -version
-          xcodebuild -list -project Sona.xcodeproj || true
           set -o pipefail
           xcodebuild -quiet -project Sona.xcodeproj -scheme Sona -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build ENABLE_PREVIEWS=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/Sona.app out/Payload/
           cd out && zip -r Sona-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
+
+      - name: Save build log on failure
         if: failure()
+        uses: actions/upload-artifact@v4
         with:
           name: build-log
           path: build.log
-      - uses: actions/upload-artifact@v4
+
+      - name: Save IPA
+        uses: actions/upload-artifact@v4
         with:
           name: Sona-unsigned-ipa
           path: out/Sona-unsigned.ipa
