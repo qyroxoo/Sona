@@ -8,10 +8,18 @@ jobs:
       - name: Build unsigned IPA
         run: |
           if [ -f Sona-project.zip ] && [ ! -d Sona.xcodeproj ]; then unzip -q Sona-project.zip; fi
-          xcodebuild -project Sona.xcodeproj -scheme Sona -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          xcodebuild -version
+          xcodebuild -list -project Sona.xcodeproj || true
+          set -o pipefail
+          xcodebuild -quiet -project Sona.xcodeproj -scheme Sona -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build ENABLE_PREVIEWS=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/Sona.app out/Payload/
           cd out && zip -r Sona-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
       - uses: actions/upload-artifact@v4
         with:
           name: Sona-unsigned-ipa
